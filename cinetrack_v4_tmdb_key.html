@@ -1,0 +1,464 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CineTrack</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0a0f;--surface:#111118;--card:#18181f;--border:#2a2a35;--red:#e50914;--text:#e8e8f0;--muted:#8888a0;--green:#46d369;--radius:10px}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh}
+/* AUTH */
+#auth-screen{display:none;align-items:center;justify-content:center;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#1a0a0a,var(--bg) 70%)}
+.auth-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:44px 36px;width:100%;max-width:420px}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:40px;color:var(--red);letter-spacing:3px;text-align:center;margin-bottom:6px}
+.auth-sub{text-align:center;color:var(--muted);font-size:13px;margin-bottom:28px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:500}
+.field input{width:100%;background:#0d0d14;border:1px solid var(--border);color:var(--text);padding:11px 14px;border-radius:8px;font-size:14px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s}
+.field input:focus{border-color:var(--red)}
+.btn-primary{width:100%;background:var(--red);color:#fff;border:none;padding:12px;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;margin-top:4px}
+.auth-error{color:#ff6b6b;font-size:12px;text-align:center;margin-top:10px;min-height:16px}
+.divider{border:none;border-top:1px solid var(--border);margin:20px 0}
+.tmdb-hint{font-size:12px;color:var(--muted);line-height:1.6;text-align:center}
+.tmdb-hint a{color:var(--red);text-decoration:none}
+/* SETUP SCREEN */
+#setup-screen{display:none;align-items:center;justify-content:center;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#1a0a0a,var(--bg) 70%)}
+.setup-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:44px 36px;width:100%;max-width:480px}
+.setup-steps{margin:20px 0;counter-reset:step}
+.step{display:flex;gap:12px;margin-bottom:16px;font-size:13px;color:var(--muted);line-height:1.5}
+.step-num{width:22px;height:22px;background:var(--red);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px}
+.step a{color:var(--red);text-decoration:none}
+/* HEADER */
+header{position:sticky;top:0;z-index:100;background:rgba(10,10,15,0.97);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 20px;height:60px;display:flex;align-items:center;gap:14px}
+.logo-sm{font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--red);letter-spacing:2px;flex-shrink:0}
+.nav-tabs{display:flex;gap:3px}
+.tab{padding:6px 11px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--muted);border:none;background:none;font-family:'DM Sans',sans-serif;transition:all .2s}
+.tab:hover{color:var(--text);background:rgba(255,255,255,0.06)}
+.tab.active{color:var(--text);background:rgba(255,255,255,0.1)}
+.search-wrap{position:relative;margin-left:auto}
+#tmdb-search{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:7px 13px 7px 34px;border-radius:8px;font-size:13px;width:210px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s,width .25s}
+#tmdb-search:focus{border-color:var(--red);width:250px}
+.si{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:13px;pointer-events:none}
+#dd{position:absolute;top:calc(100% + 6px);right:0;width:370px;background:var(--card);border:1px solid var(--border);border-radius:10px;z-index:200;overflow:hidden;box-shadow:0 16px 48px rgba(0,0,0,0.7);display:none}
+.sri{display:flex;gap:10px;padding:9px 11px;cursor:pointer;transition:background .15s;align-items:center;border-bottom:1px solid rgba(255,255,255,0.04)}
+.sri:last-child{border-bottom:none}
+.sri:hover{background:rgba(255,255,255,0.05)}
+.srp{width:30px;height:44px;object-fit:cover;border-radius:3px;flex-shrink:0}
+.srph{width:30px;height:44px;border-radius:3px;flex-shrink:0;background:#222;display:flex;align-items:center;justify-content:center;font-size:14px}
+.sri-info{flex:1;min-width:0}
+.sri-title{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sri-year{font-size:11px;color:var(--muted);margin-top:1px}
+.sradd{background:var(--red);color:#fff;border:none;padding:4px 9px;border-radius:4px;font-size:11px;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap;flex-shrink:0}
+.sradd:disabled{background:#2a2a35;color:#555;cursor:default}
+.sr-msg{padding:12px;text-align:center;color:var(--muted);font-size:13px}
+.hbtns{display:flex;gap:8px;margin-left:6px}
+.hbtn{background:none;border:1px solid var(--border);color:var(--muted);padding:5px 11px;border-radius:6px;cursor:pointer;font-size:12px;font-family:'DM Sans',sans-serif;white-space:nowrap}
+.hbtn:hover{border-color:var(--red);color:var(--red)}
+/* MAIN */
+main{padding:22px 20px}
+.stats-bar{display:flex;gap:12px;margin-bottom:20px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 15px;flex:1}
+.stat-num{font-size:22px;font-weight:600;line-height:1}
+.stat-label{font-size:11px;color:var(--muted);margin-top:2px}
+.stat-num.green{color:var(--green)}
+.stat-num.red{color:var(--red)}
+.filter-bar{display:flex;gap:7px;margin-bottom:18px;flex-wrap:wrap;align-items:center}
+.fbtn{padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:none;color:var(--muted);cursor:pointer;font-size:12px;font-family:'DM Sans',sans-serif;transition:all .2s}
+.fbtn.active{background:var(--red);border-color:var(--red);color:#fff}
+.ssort{margin-left:auto;background:var(--surface);border:1px solid var(--border);color:var(--text);padding:5px 9px;border-radius:6px;font-size:12px;font-family:'DM Sans',sans-serif;outline:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:15px}
+.empty{grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--muted)}
+.empty-icon{font-size:42px;margin-bottom:12px;opacity:.4}
+.empty h3{font-size:16px;color:var(--text);margin-bottom:6px}
+.mc{position:relative;border-radius:var(--radius);overflow:hidden;background:var(--card);border:1px solid var(--border);cursor:pointer;transition:transform .2s,box-shadow .2s;aspect-ratio:2/3.2}
+.mc:hover{transform:translateY(-4px);box-shadow:0 14px 36px rgba(0,0,0,.5)}
+.mc img{width:100%;height:100%;object-fit:cover;display:block}
+.cov{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.95) 0%,rgba(0,0,0,.2) 50%,transparent 100%);opacity:0;transition:opacity .2s;display:flex;flex-direction:column;justify-content:flex-end;padding:10px}
+.mc:hover .cov{opacity:1}
+.ctitle{font-size:11px;font-weight:600;line-height:1.3;margin-bottom:2px}
+.cyear{font-size:10px;color:var(--muted)}
+.cbtns{display:flex;gap:4px;margin-top:7px}
+.cbtn{flex:1;padding:5px 3px;border-radius:4px;border:none;font-size:10px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif}
+.cbtn.w{background:var(--green);color:#000}
+.cbtn.uw{background:#ff4444;color:#fff}
+.cbtn.d{background:rgba(255,50,50,.15);color:#ff6b6b;border:1px solid rgba(255,50,50,.3)}
+.wb{position:absolute;top:6px;right:6px;background:var(--green);color:#000;font-size:9px;font-weight:700;padding:2px 5px;border-radius:3px}
+.rb{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.8);color:#ffd700;font-size:10px;font-weight:600;padding:2px 5px;border-radius:3px}
+.nop{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1a1a2e,#16213e);font-size:30px}
+/* MODAL */
+.mbk{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:300;display:none;align-items:center;justify-content:center;padding:14px}
+.mdl{background:var(--surface);border:1px solid var(--border);border-radius:14px;width:100%;max-width:680px;max-height:92vh;overflow-y:auto;position:relative}
+.mhdr{display:flex;gap:15px;padding:18px;border-bottom:1px solid var(--border)}
+.mpst{width:95px;height:142px;object-fit:cover;border-radius:7px;flex-shrink:0;background:var(--border)}
+.mi{flex:1}
+.mtitle{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1px;line-height:1.1;margin-bottom:5px}
+.mmeta{font-size:12px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;margin-bottom:7px}
+.movr{font-size:12px;line-height:1.7;color:#bbb;margin-bottom:10px}
+.macts{display:flex;gap:7px;flex-wrap:wrap}
+.mbtn{padding:7px 13px;border-radius:7px;border:none;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif}
+.mbtn.g{background:var(--green);color:#000}
+.mbtn.r{background:var(--red);color:#fff}
+.mbtn.gh{background:rgba(255,255,255,.07);color:var(--text);border:1px solid var(--border)}
+.mcls{position:absolute;top:11px;right:11px;background:rgba(0,0,0,.5);border:none;color:var(--text);width:27px;height:27px;border-radius:50%;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center}
+.msec{padding:14px 18px;border-top:1px solid var(--border)}
+.msec h4{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:9px}
+.trf{width:100%;aspect-ratio:16/9;border-radius:7px;border:none;background:#000}
+.sbtn{background:none;border:none;color:var(--muted);font-size:19px;cursor:pointer;padding:0 2px;line-height:1}
+.sbtn:hover,.sbtn.on{color:#ffd700}
+.ni{width:100%;background:#0d0d14;border:1px solid var(--border);color:var(--text);padding:8px 11px;border-radius:7px;font-size:12px;font-family:'DM Sans',sans-serif;resize:vertical;min-height:65px;outline:none}
+.ni:focus{border-color:var(--red)}
+.svbtn{margin-top:5px;background:var(--red);color:#fff;border:none;padding:6px 13px;border-radius:5px;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--border);color:var(--text);padding:9px 16px;border-radius:7px;font-size:13px;z-index:500;display:none;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="logo">CINETRACK</div>
+    <p class="auth-sub">Ваша особиста кінотека</p>
+    <div class="field"><label>Пароль</label><input type="password" id="pass-input" placeholder="Введіть пароль"></div>
+    <button class="btn-primary" id="auth-btn">Увійти</button>
+    <p class="auth-error" id="auth-err"></p>
+  </div>
+</div>
+
+<!-- SETUP (TMDB key) -->
+<div id="setup-screen">
+  <div class="setup-box">
+    <div class="logo">CINETRACK</div>
+    <p class="auth-sub">Потрібен TMDB API ключ для пошуку фільмів</p>
+    <div class="setup-steps">
+      <div class="step"><div class="step-num">1</div><div>Перейдіть на <a href="https://www.themoviedb.org/signup" target="_blank">themoviedb.org/signup</a> і створіть безкоштовний акаунт</div></div>
+      <div class="step"><div class="step-num">2</div><div>Після входу відкрийте <a href="https://www.themoviedb.org/settings/api" target="_blank">Settings → API</a></div></div>
+      <div class="step"><div class="step-num">3</div><div>Натисніть "Create" → Developer, заповніть форму (можна вписати будь-який сайт)</div></div>
+      <div class="step"><div class="step-num">4</div><div>Скопіюйте <strong>API Key (v3 auth)</strong> і вставте нижче</div></div>
+    </div>
+    <div class="field"><label>TMDB API Key</label><input type="text" id="tmdb-key-input" placeholder="Вставте ваш API key тут..."></div>
+    <button class="btn-primary" id="setup-btn">Зберегти і продовжити</button>
+    <p class="auth-error" id="setup-err"></p>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="main-app" style="display:none">
+  <header>
+    <div class="logo-sm">CINETRACK</div>
+    <nav class="nav-tabs">
+      <button class="tab active" data-filter="all">Всі</button>
+      <button class="tab" data-filter="watched">Переглянуто</button>
+      <button class="tab" data-filter="unwatched">До перегляду</button>
+    </nav>
+    <div class="search-wrap">
+      <span class="si">🔍</span>
+      <input type="text" id="tmdb-search" placeholder="Знайти і додати фільм...">
+      <div id="dd"></div>
+    </div>
+    <div class="hbtns">
+      <button class="hbtn" id="change-key-btn">⚙ API ключ</button>
+      <button class="hbtn" id="logout-btn">Вийти</button>
+    </div>
+  </header>
+  <main>
+    <div class="stats-bar">
+      <div class="stat"><div class="stat-num" id="s-total">0</div><div class="stat-label">Всього</div></div>
+      <div class="stat"><div class="stat-num green" id="s-watched">0</div><div class="stat-label">Переглянуто</div></div>
+      <div class="stat"><div class="stat-num red" id="s-unwatched">0</div><div class="stat-label">До перегляду</div></div>
+    </div>
+    <div class="filter-bar">
+      <button class="fbtn active" data-filter="all" id="fb-all">Всі</button>
+      <button class="fbtn" data-filter="watched" id="fb-watched">Переглянуто</button>
+      <button class="fbtn" data-filter="unwatched" id="fb-unwatched">До перегляду</button>
+      <select class="ssort" id="ssort">
+        <option value="added">За датою</option>
+        <option value="title">За назвою</option>
+        <option value="year">За роком</option>
+        <option value="rating">За рейтингом</option>
+      </select>
+    </div>
+    <div class="grid" id="grid"></div>
+  </main>
+</div>
+
+<!-- MODAL -->
+<div class="mbk" id="mbk"><div class="mdl" id="mdl"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SK='cinetrack_v4', PK='ct_auth', TK='ct_tmdb', PW='cinema123';
+const TIMG='https://image.tmdb.org/t/p/w300', TIMGL='https://image.tmdb.org/t/p/w500';
+
+let movies=JSON.parse(localStorage.getItem(SK)||'[]');
+let filter='all', sortBy='added', stimer=null, ttimer=null;
+
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem(SK,JSON.stringify(movies))}
+function toast(msg){clearTimeout(ttimer);const t=$('toast');t.textContent=msg;t.style.display='block';ttimer=setTimeout(()=>t.style.display='none',2400)}
+
+// ── TMDB SEARCH ──────────────────────────────────────────────
+async function searchTMDB(q){
+  const key=localStorage.getItem(TK);
+  if(!key){toast('Спочатку вкажіть TMDB API ключ');return}
+  const dd=$('dd');dd.style.display='block';
+  dd.innerHTML='<div class="sr-msg">🔍 Пошук...</div>';
+  try{
+    // Try Ukrainian
+    let res=[];
+    const r=await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${key}&query=${encodeURIComponent(q)}&language=uk-UA&include_adult=false`);
+    if(!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d=await r.json();
+    res=d.results||[];
+    if(!res.length){
+      const r2=await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${key}&query=${encodeURIComponent(q)}&include_adult=false`);
+      if(r2.ok){const d2=await r2.json();res=d2.results||[];}
+    }
+    renderDD(res.slice(0,7));
+  }catch(e){
+    if(e.message.includes('401')){
+      dd.innerHTML='<div class="sr-msg">❌ Невірний API ключ</div>';
+    } else {
+      dd.innerHTML=`<div class="sr-msg">❌ ${e.message}</div>`;
+    }
+  }
+}
+
+function renderDD(res){
+  const dd=$('dd');
+  if(!res.length){dd.innerHTML='<div class="sr-msg">Нічого не знайдено</div>';return}
+  dd.innerHTML=res.map(m=>{
+    const ex=movies.find(x=>x.tmdbId===m.id);
+    const yr=m.release_date?m.release_date.slice(0,4):'—';
+    const ps=m.poster_path?`${TIMG}${m.poster_path}`:'';
+    return `<div class="sri">
+      ${ps?`<img class="srp" src="${ps}" onerror="this.style.display='none';this.nextSibling.style.display='flex'" alt="">`:''}
+      <div class="srph" ${ps?'style="display:none"':''}>🎬</div>
+      <div class="sri-info"><div class="sri-title">${m.title}</div><div class="sri-year">${yr}${m.original_title&&m.original_title!==m.title?' · '+m.original_title:''}</div></div>
+      <button class="sradd" ${ex?'disabled':''} data-m='${JSON.stringify({id:m.id,title:m.title,yr,ov:m.overview||'',ps:m.poster_path||''}).replace(/'/g,"&#39;")}'>
+        ${ex?'✓':'+ Додати'}
+      </button>
+    </div>`;
+  }).join('');
+  dd.querySelectorAll('.sradd:not([disabled])').forEach(b=>b.addEventListener('click',e=>{
+    e.stopPropagation();
+    addMovie(JSON.parse(b.dataset.m.replace(/&#39;/g,"'")));
+  }));
+}
+
+function hidedd(){$('dd').style.display='none'}
+
+// ── ADD ───────────────────────────────────────────────────────
+function addMovie(d){
+  if(movies.find(m=>m.tmdbId===d.id)){toast('Вже є');return}
+  movies.unshift({id:Date.now(),tmdbId:d.id,title:d.title,year:d.yr,overview:d.ov,
+    poster:d.ps?TIMG+d.ps:null,posterFull:d.ps?TIMGL+d.ps:null,
+    trailerUrl:null,rating:0,notes:'',watched:false,addedAt:Date.now()});
+  save();updateStats();renderGrid();
+  $('tmdb-search').value='';hidedd();
+  toast(`"${d.title}" додано!`);
+}
+
+// ── STATS ─────────────────────────────────────────────────────
+function updateStats(){
+  const w=movies.filter(m=>m.watched).length;
+  $('s-total').textContent=movies.length;
+  $('s-watched').textContent=w;
+  $('s-unwatched').textContent=movies.length-w;
+  $('fb-all').textContent=`Всі (${movies.length})`;
+  $('fb-watched').textContent=`Переглянуто (${w})`;
+  $('fb-unwatched').textContent=`До перегляду (${movies.length-w})`;
+}
+
+// ── GRID ──────────────────────────────────────────────────────
+function getList(){
+  let l=[...movies];
+  if(filter==='watched') l=l.filter(m=>m.watched);
+  if(filter==='unwatched') l=l.filter(m=>!m.watched);
+  if(sortBy==='title') l.sort((a,b)=>a.title.localeCompare(b.title));
+  else if(sortBy==='year') l.sort((a,b)=>(b.year||'').localeCompare(a.year||''));
+  else if(sortBy==='rating') l.sort((a,b)=>b.rating-a.rating);
+  else l.sort((a,b)=>b.addedAt-a.addedAt);
+  return l;
+}
+
+function renderGrid(){
+  const g=$('grid'), l=getList();
+  if(!l.length){
+    g.innerHTML=`<div class="empty"><div class="empty-icon">🎬</div><h3>${movies.length?'Нічого не знайдено':'Колекція порожня'}</h3><p>${movies.length?'Змініть фільтр':'Знайдіть фільм через пошук вгорі'}</p></div>`;
+    return;
+  }
+  g.innerHTML=l.map(m=>`
+    <div class="mc" data-id="${m.id}">
+      ${m.poster?`<img src="${m.poster}" alt="" loading="lazy" onerror="this.style.display='none';this.nextSibling.style.display='flex'">`:'' }
+      <div class="nop" ${m.poster?'style="display:none"':''}>🎬</div>
+      ${m.watched?'<div class="wb">✓</div>':''}
+      ${m.rating?`<div class="rb">★${m.rating}</div>`:''}
+      <div class="cov">
+        <div class="ctitle">${m.title}</div>
+        <div class="cyear">${m.year}</div>
+        <div class="cbtns">
+          <button class="cbtn ${m.watched?'uw':'w'}" data-a="toggle" data-id="${m.id}">${m.watched?'✗ Скасувати':'✓ Переглянуто'}</button>
+          <button class="cbtn d" data-a="del" data-id="${m.id}">🗑</button>
+        </div>
+      </div>
+    </div>`).join('');
+  g.querySelectorAll('.mc').forEach(c=>{
+    c.addEventListener('click',e=>{if(e.target.closest('[data-a]'))return;openModal(movies.find(m=>m.id===+c.dataset.id))});
+  });
+  g.querySelectorAll('[data-a="toggle"]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();toggle(+b.dataset.id)}));
+  g.querySelectorAll('[data-a="del"]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();del(+b.dataset.id)}));
+}
+
+function toggle(id){const m=movies.find(m=>m.id===id);if(m){m.watched=!m.watched;save();updateStats();renderGrid()}}
+function del(id){movies=movies.filter(m=>m.id!==id);save();updateStats();renderGrid();$('mbk').style.display='none'}
+
+// ── TRAILER ───────────────────────────────────────────────────
+async function loadTrailer(movie){
+  const key=localStorage.getItem(TK);
+  if(!key||movie.trailerUrl!==null) return;
+  try{
+    const r=await fetch(`https://api.themoviedb.org/3/movie/${movie.tmdbId}/videos?api_key=${key}`);
+    const d=await r.json();
+    const yt=(d.results||[]).find(v=>v.site==='YouTube'&&(v.type==='Trailer'||v.type==='Teaser'));
+    const m=movies.find(m=>m.id===movie.id);
+    if(m){m.trailerUrl=yt?`https://www.youtube.com/embed/${yt.key}?autoplay=1`:'none';save();}
+    if($('mbk').style.display!=='none') renderModal(movies.find(m=>m.id===movie.id));
+  }catch(e){}
+}
+
+// ── MODAL ─────────────────────────────────────────────────────
+function openModal(movie){
+  if(!movie) return;
+  $('mbk').style.display='flex';
+  renderModal(movie);
+  if(movie.trailerUrl===null) loadTrailer(movie);
+}
+
+function renderModal(movie){
+  const stars=Array.from({length:10},(_,i)=>`<button class="sbtn ${i<movie.rating?'on':''}" data-s="${i+1}">★</button>`).join('');
+  const trailer=movie.trailerUrl&&movie.trailerUrl!=='none'
+    ?`<iframe class="trf" src="${movie.trailerUrl}" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe>`
+    :`<div style="color:var(--muted);font-size:13px;padding:8px 0;text-align:center">${movie.trailerUrl===null?'⏳ Завантаження...':'Трейлер не знайдено'}</div>`;
+
+  $('mdl').innerHTML=`
+    <button class="mcls" id="mc">✕</button>
+    <div class="mhdr">
+      ${movie.posterFull||movie.poster?`<img class="mpst" src="${movie.posterFull||movie.poster}" onerror="this.style.display='none'" alt="">`:'<div class="mpst" style="background:#222;display:flex;align-items:center;justify-content:center;font-size:24px">🎬</div>'}
+      <div class="mi">
+        <div class="mtitle">${movie.title}</div>
+        <div class="mmeta"><span>📅 ${movie.year}</span><span>${movie.watched?'✅ Переглянуто':'⏳ До перегляду'}</span>${movie.rating?`<span>★ ${movie.rating}/10</span>`:''}</div>
+        <div class="movr">${movie.overview||'Опис відсутній'}</div>
+        <div class="macts">
+          <button class="mbtn ${movie.watched?'r':'g'}" id="mt">${movie.watched?'✗ Не переглянуто':'✓ Переглянуто'}</button>
+          <button class="mbtn gh" id="md">🗑 Видалити</button>
+        </div>
+      </div>
+    </div>
+    <div class="msec"><h4>Трейлер</h4>${trailer}</div>
+    <div class="msec"><h4>Рейтинг</h4><div style="display:flex;gap:1px">${stars}</div></div>
+    <div class="msec"><h4>Нотатки</h4>
+      <textarea class="ni" id="mn" placeholder="Ваші враження...">${movie.notes||''}</textarea>
+      <button class="svbtn" id="ms">Зберегти</button>
+    </div>`;
+
+  $('mc').onclick=()=>$('mbk').style.display='none';
+  $('mt').onclick=()=>{toggle(movie.id);renderModal(movies.find(m=>m.id===movie.id))};
+  $('md').onclick=()=>del(movie.id);
+  $('ms').onclick=()=>{const m=movies.find(m=>m.id===movie.id);if(m){m.notes=$('mn').value;save();toast('Збережено')}};
+  $('mdl').querySelectorAll('.sbtn').forEach(b=>b.addEventListener('click',()=>{
+    const m=movies.find(m=>m.id===movie.id);
+    if(m){m.rating=+b.dataset.s;save();renderGrid();renderModal(m)}
+  }));
+}
+
+// ── SETUP ─────────────────────────────────────────────────────
+async function validateAndSaveKey(key){
+  $('setup-err').textContent='Перевірка ключа...';
+  try{
+    const r=await fetch(`https://api.themoviedb.org/3/configuration?api_key=${key}`);
+    if(r.status===401){$('setup-err').textContent='❌ Невірний ключ. Перевірте і спробуйте ще раз.';return}
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    localStorage.setItem(TK,key);
+    showApp();
+  }catch(e){
+    $('setup-err').textContent=`❌ Помилка: ${e.message}`;
+  }
+}
+
+// ── AUTH & ROUTING ────────────────────────────────────────────
+function showApp(){
+  $('auth-screen').style.display='none';
+  $('setup-screen').style.display='none';
+  $('main-app').style.display='block';
+  updateStats();renderGrid();
+}
+
+function init(){
+  const authed=localStorage.getItem(PK)==='1';
+  const hasKey=!!localStorage.getItem(TK);
+  if(!authed){
+    $('auth-screen').style.display='flex';
+  } else if(!hasKey){
+    $('setup-screen').style.display='flex';
+  } else {
+    showApp();
+  }
+}
+
+// ── EVENTS ────────────────────────────────────────────────────
+$('auth-btn').addEventListener('click',()=>{
+  if($('pass-input').value===PW){
+    localStorage.setItem(PK,'1');
+    $('auth-screen').style.display='none';
+    if(localStorage.getItem(TK)) showApp();
+    else $('setup-screen').style.display='flex';
+  } else {
+    $('auth-err').textContent='Невірний пароль';
+    $('pass-input').value='';
+  }
+});
+$('pass-input').addEventListener('keydown',e=>{if(e.key==='Enter')$('auth-btn').click()});
+
+$('setup-btn').addEventListener('click',()=>{
+  const k=$('tmdb-key-input').value.trim();
+  if(!k){$('setup-err').textContent='Введіть ключ';return}
+  validateAndSaveKey(k);
+});
+$('tmdb-key-input').addEventListener('keydown',e=>{if(e.key==='Enter')$('setup-btn').click()});
+
+$('logout-btn').addEventListener('click',()=>{localStorage.removeItem(PK);location.reload()});
+$('change-key-btn').addEventListener('click',()=>{
+  $('main-app').style.display='none';
+  $('setup-screen').style.display='flex';
+  $('tmdb-key-input').value=localStorage.getItem(TK)||'';
+});
+
+$('tmdb-search').addEventListener('input',function(){
+  clearTimeout(stimer);
+  const q=this.value.trim();
+  if(q.length<2){hidedd();return}
+  stimer=setTimeout(()=>searchTMDB(q),420);
+});
+
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.search-wrap')) hidedd();
+  if(e.target===$('mbk')) $('mbk').style.display='none';
+});
+
+document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{
+  filter=b.dataset.filter;
+  document.querySelectorAll('.tab,.fbtn').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll(`[data-filter="${filter}"]`).forEach(x=>x.classList.add('active'));
+  renderGrid();
+}));
+
+$('ssort').addEventListener('change',function(){sortBy=this.value;renderGrid()});
+
+init();
+</script>
+</body>
+</html>
